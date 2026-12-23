@@ -323,6 +323,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
         ->names('enseignants');
 
 
+    Route::get('enseignants/{enseignant}', [EnseignantController::class, 'show'])
+        ->name('enseignants.show');
+
+    Route::get('enseignants/{enseignant}/autorisation', [EnseignantController::class, 'autorisation'])
+        ->name('enseignants.autorisation');
+
+
     // ==================== FILIÈRES ====================
 
     Route::resource('filieres', FiliereController::class)
@@ -511,7 +518,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
         Route::get('/fonctionnalites', [StatistiqueFonctionnaliteController::class, 'index'])
             ->name('fonctionnalites');
     });
-    
+
 
     // Consultation : tout utilisateur connecté
     Route::get('informations/consulter', [InformationConsultationController::class, 'index'])

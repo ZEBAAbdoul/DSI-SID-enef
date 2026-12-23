@@ -4,7 +4,7 @@
 
         <div class="card shadow-sm border-0">
             <div class="card-body">
-                <form method="POST" action="{{ route('admin.enseignants.store') }}">
+                <form method="POST" action="{{ route('admin.enseignants.store') }}" enctype="multipart/form-data">
                     @include('admin.enseignants._form', ['enseignant' => null])
                 </form>
             </div>

@@ -6,6 +6,7 @@ use App\Http\Controllers\BibliothequeController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\EnseignantPublicController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InformationsComplementairesController;
 use App\Http\Controllers\LoginWithOTPController;
@@ -155,6 +156,10 @@ Route::get('/galerie', [PhotoPublicController::class, 'index'])->name('galerie.i
 // Galerie vidéo publique
 Route::get('/videos', [VideoPublicController::class, 'index'])->name('videos.index');
 
+
+
+Route::get('/enseignants', [EnseignantPublicController::class, 'index'])->name('site.enseignants');
+Route::get('/enseignants/{enseignant}', [EnseignantPublicController::class, 'show'])->name('site.enseignants.show');
 // Auth routes
 require __DIR__ . '/auth.php';
 // Admin Routes

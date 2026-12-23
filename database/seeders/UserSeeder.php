@@ -58,32 +58,32 @@ class UserSeeder extends Seeder
         );
 
         $this->createUser(
-            prenom: 'Utilisateur',
-            nom: 'SE',
+            prenom: 'BATIONO',
+            nom: 'Aubert',
             email: 'se@enef.bf',
             pieceNumero: 'B00000005',
             role: 'se',
         );
 
         $this->createUser(
-            prenom: 'Utilisateur',
-            nom: 'SC',
+            prenom: 'DIALLO',
+            nom: 'Ousamane',
             email: 'sc@enef.bf',
             pieceNumero: 'B00000006',
             role: 'sc',
         );
 
         $this->createUser(
-            prenom: 'Utilisateur',
-            nom: 'Enseignant',
+            prenom: 'ZABRE',
+            nom: 'Issaka',
             email: 'enseignant@enef.bf',
             pieceNumero: 'B00000008',
             role: 'enseignant',
         );
 
         $this->createUser(
-            prenom: 'Utilisateur',
-            nom: 'Standard',
+            prenom: 'SOUGUE',
+            nom: 'Adama',
             email: 'user@enef.bf',
             pieceNumero: 'B00000007',
             role: 'user',

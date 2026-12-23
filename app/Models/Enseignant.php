@@ -21,14 +21,55 @@ class Enseignant extends Model
         'user_id',
         'matricule',
         'specialite',
+        'grade',
+        'biographie',
+        'competences',
+        'photo_url',
         'telephone',
         'statut',
+        'est_visible_public',
+        'ordre',
+
+        'photo_publique',
+        'date_consentement',
+        'autorisation_url',
     ];
 
     protected $casts = [
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
+        'competences'        => 'array',
+        'est_visible_public' => 'boolean',
+        'ordre'              => 'integer',
+        'created_at'         => 'datetime',
+        'updated_at'         => 'datetime',
+
+        'photo_publique'    => 'boolean',
+        'date_consentement' => 'date',
     ];
+
+    /*
+|--------------------------------------------------------------------------
+| SCOPE : enseignants affichables sur le site public
+|--------------------------------------------------------------------------
+| Actifs, avec le rôle 'enseignant', et marqués visibles par l'administration.
+*/
+    public function scopePublic($query)
+    {
+        return $query->actifs()
+            ->reels()
+            ->where('est_visible_public', true)
+            ->orderBy('ordre');
+    }
+
+    public function getPhotoAttribute(): string
+    {
+        if (! $this->photo_publique || empty($this->photo_url)) {
+            return asset('images/logo.png');
+        }
+
+        return str_starts_with($this->photo_url, 'http')
+            ? $this->photo_url
+            : asset($this->photo_url);
+    }
 
     protected $appends = [
         'statut_libelle',
@@ -100,7 +141,7 @@ class Enseignant extends Model
     */
     public function scopeReels($query)
     {
-        return $query->whereHas('user', fn ($q) => $q->role('enseignant'));
+        return $query->whereHas('user', fn($q) => $q->role('enseignant'));
     }
 
     public function scopeByStatut($query, $statut)

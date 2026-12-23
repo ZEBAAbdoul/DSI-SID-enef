@@ -83,16 +83,26 @@ class Inscription extends Model
     {
         return $query->where('statut', 'en_cours');
     }
-    
+
 
     /* -----------------------------------------------------------------
      |  Complétude / validation du dossier (pilotées par TypePiece)
      | -----------------------------------------------------------------
      */
 
+    public function typesPiecesRequis()
+    {
+        return $this->formation
+            ? $this->formation->typesPieces
+            : collect();
+    }
+
     public function typesPiecesManquants()
     {
-        $codesRequis = TypePiece::actifs()->obligatoires()->pluck('code');
+        $codesRequis = $this->typesPiecesRequis()
+            ->filter(fn($t) => $t->pivot->obligatoire)
+            ->pluck('code');
+
         $codesDeposes = $this->pieces->pluck('type_piece')->unique();
 
         return $codesRequis->diff($codesDeposes)->values();
@@ -109,16 +119,15 @@ class Inscription extends Model
             return false;
         }
 
-        return TypePiece::actifs()->obligatoires()->get()
-            ->every(
-                fn($type) => $this->pieces
-                    ->where('type_piece', $type->code)
-                    ->contains(fn($piece) => $piece->estConforme())
-            );
+        return $this->typesPiecesRequis()
+            ->filter(fn($t) => $t->pivot->obligatoire)
+            ->every(fn($type) => $this->pieces
+                ->where('type_piece', $type->code)
+                ->contains(fn($piece) => $piece->estConforme()));
     }
 
     public function traitePar(): BelongsTo
-{
-    return $this->belongsTo(User::class, 'traite_par');
-}
+    {
+        return $this->belongsTo(User::class, 'traite_par');
+    }
 }

@@ -66,29 +66,6 @@
                             </div>
                         </div>
 
-                        {{-- Type --}}
-                        {{-- <div class="col-md-2">
-                            <label>Type</label>
-
-                            <select name="type" class="form-control">
-                                <option value="">Tous</option>
-
-                                <option value="academique" {{ request('type') == 'academique' ? 'selected' : '' }}>
-                                    Académique
-                                </option>
-
-                                <option value="continue_programmee"
-                                    {{ request('type') == 'continue_programmee' ? 'selected' : '' }}>
-                                    Continue Programmée
-                                </option>
-
-                                <option value="continue_a_la_carte"
-                                    {{ request('type') == 'continue_a_la_carte' ? 'selected' : '' }}>
-                                    Continue à la Carte
-                                </option>
-                            </select>
-                        </div> --}}
-
                         {{-- Filière --}}
                         <div class="col-md-2">
                             <label>Filière</label>
@@ -142,6 +119,18 @@
                             </select>
                         </div>
 
+                        {{-- Pièces --}}
+                        <div class="col-md-2">
+                            <label>Pièces</label>
+
+                            <select name="pieces" class="form-control">
+                                <option value="">Toutes</option>
+                                <option value="sans" {{ request('pieces') == 'sans' ? 'selected' : '' }}>
+                                    Non configurées
+                                </option>
+                            </select>
+                        </div>
+
                         {{-- Par page --}}
                         <div class="col-md-1">
                             <label>Afficher</label>
@@ -184,11 +173,11 @@
                             <tr>
                                 <th width="60">#</th>
                                 <th>Formation</th>
-                                {{-- <th>Type</th> --}}
                                 <th>Filière</th>
                                 <th>Catégorie</th>
                                 <th>Durée</th>
                                 <th>Coût</th>
+                                <th>Pièces</th>
                                 <th>Statut</th>
                                 <th width="180">Actions</th>
                             </tr>
@@ -197,6 +186,13 @@
                         <tbody>
 
                             @forelse ($formations as $formation)
+                                @php
+                                    $nbPieces = $formation->typesPieces->count();
+                                    $nbObligatoires = $formation->typesPieces
+                                        ->filter(fn($t) => $t->pivot->obligatoire)
+                                        ->count();
+                                @endphp
+
                                 <tr>
 
                                     <td>
@@ -204,9 +200,7 @@
                                     </td>
 
                                     <td>
-                                        <strong>
-                                            {{ $formation->titre }}
-                                        </strong>
+                                        <strong>{{ $formation->titre }}</strong>
 
                                         @if ($formation->resume)
                                             <div class="small text-muted mt-1">
@@ -215,26 +209,28 @@
                                         @endif
                                     </td>
 
-                                    {{-- <td>
-                                        <span class="badge badge-info">
-                                            {{ $formation->type_libelle }}
-                                        </span>
-                                    </td> --}}
+                                    <td>{{ $formation->filiere->nom ?? '—' }}</td>
 
-                                    <td>
-                                        {{ $formation->filiere->nom ?? '—' }}
-                                    </td>
+                                    <td>{{ $formation->categorie->nom ?? '—' }}</td>
 
-                                    <td>
-                                        {{ $formation->categorie->nom ?? '—' }}
-                                    </td>
+                                    <td>{{ $formation->duree ?: '—' }}</td>
 
-                                    <td>
-                                        {{ $formation->duree }}
-                                    </td>
+                                    <td>{{ $formation->cout_formate }}</td>
 
+                                    {{-- Pièces justificatives --}}
                                     <td>
-                                        {{ $formation->cout_formate }}
+                                        @if ($nbPieces > 0)
+                                            <span class="badge badge-info"
+                                                title="{{ $nbObligatoires }} obligatoire(s) sur {{ $nbPieces }}">
+                                                <i class="fas fa-file-alt mr-1"></i>
+                                                {{ $nbPieces }} pièce{{ $nbPieces > 1 ? 's' : '' }}
+                                            </span>
+                                        @else
+                                            <span class="badge badge-warning" title="Aucune pièce configurée">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                                Aucune
+                                            </span>
+                                        @endif
                                     </td>
 
                                     <td>
@@ -276,7 +272,7 @@
                             @empty
 
                                 <tr>
-                                    <td colspan="8" class="text-center py-5">
+                                    <td colspan="9" class="text-center py-5">
 
                                         <i class="fas fa-graduation-cap fa-3x text-muted mb-3"></i>
 
@@ -319,7 +315,6 @@
 
     {{-- ============================================================
          MODALS DE CONFIRMATION — SUPPRESSION
-         (une par formation, générées côté serveur)
     ============================================================ --}}
     @unless (auth()->user()->hasRole('user'))
         @foreach ($formations as $formation)
@@ -343,15 +338,17 @@
                                 « <strong>{{ $formation->titre }}</strong> » ?
                             </p>
 
-                            @if ($formation->sessions()->exists())
+                            @if ($formation->sessions_count > 0)
                                 <div class="alert alert-warning mt-3 mb-0">
                                     <i class="fas fa-triangle-exclamation mr-1"></i>
-                                    Cette formation possède des sessions actives.
+                                    Cette formation possède
+                                    {{ $formation->sessions_count }} session{{ $formation->sessions_count > 1 ? 's' : '' }}.
                                     La suppression sera refusée tant qu'elles n'auront pas été retirées.
                                 </div>
                             @else
                                 <p class="text-muted small mb-0 mt-2">
-                                    Cette action est irréversible.
+                                    Cette action est irréversible. La configuration des pièces
+                                    justificatives sera également supprimée.
                                 </p>
                             @endif
                         </div>

@@ -11,17 +11,24 @@
                 </p>
             </div>
 
-            @if(!auth()->user()->hasRole('enseignant'))
-    <a href="{{ route('admin.enseignants.create') }}" class="btn btn-success">
-        <i class="fas fa-plus me-1"></i>
-        Nouvel enseignant
-    </a>
-@endif
+            @if (!auth()->user()->hasRole('enseignant'))
+                <a href="{{ route('admin.enseignants.create') }}" class="btn btn-success">
+                    <i class="fas fa-plus me-1"></i>
+                    Nouvel enseignant
+                </a>
+            @endif
         </div>
 
-        @if(session('success'))
+        @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show">
                 {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        @endif
+
+        @if (session('warning'))
+            <div class="alert alert-warning alert-dismissible fade show">
+                {{ session('warning') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         @endif
@@ -34,8 +41,7 @@
                         <div class="col-md-6">
                             <label class="form-label small text-muted mb-1">Recherche</label>
                             <input type="search" name="search" class="form-control"
-                                   placeholder="Nom, prénom, matricule, spécialité..."
-                                   value="{{ request('search') }}">
+                                placeholder="Nom, prénom, matricule, spécialité..." value="{{ request('search') }}">
                         </div>
 
                         <div class="col-md-3">
@@ -54,7 +60,7 @@
                                 Filtrer
                             </button>
 
-                            @if(request()->hasAny(['search', 'statut']))
+                            @if (request()->hasAny(['search', 'statut']))
                                 <a href="{{ route('admin.enseignants.index') }}" class="btn btn-outline-secondary">
                                     <i class="fas fa-rotate-left"></i>
                                 </a>
@@ -77,53 +83,80 @@
                                 <th>Email</th>
                                 <th>Spécialité</th>
                                 <th>Téléphone</th>
+                                <th>Site public</th>
+
                                 <th>Statut</th>
                                 <th class="text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                        @forelse($enseignants as $enseignant)
-                            <tr>
-                                <td class="font-monospace small">{{ $enseignant->matricule }}</td>
-                                <td class="fw-semibold">{{ $enseignant->nom_complet }}</td>
-                                <td class="fw-semibold">{{ $enseignant->user->email }}</td>
-                                <td>{{ $enseignant->specialite ?? '—' }}</td>
-                                <td>{{ $enseignant->telephone ?? '—' }}</td>
-                                <td>
-                                    <span class="badge {{ $enseignant->statut_badge }}">
-                                        {{ $enseignant->statut_libelle }}
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <div class="d-flex justify-content-end gap-1">
-                                        <a href="{{ route('admin.enseignants.edit', $enseignant) }}"
-                                           class="btn btn-sm btn-outline-primary" title="Modifier">
-                                            <i class="fas fa-pen"></i>
-                                        </a>
+                            @forelse($enseignants as $enseignant)
+                                <tr>
+                                    <td class="font-monospace small">{{ $enseignant->matricule }}</td>
+                                    @php $estLogo = str_contains(strtolower($enseignant->photo ?? ''), 'logo'); @endphp
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <span
+                                                class="d-inline-flex align-items-center justify-content-center rounded-circle border bg-white flex-shrink-0 overflow-hidden"
+                                                style="width:44px;height:44px">
+                                                <img src="{{ $enseignant->photo }}"
+                                                    alt="{{ $enseignant->nom_complet }}" loading="lazy"
+                                                    style="width:{{ $estLogo ? '70%' : '100%' }};height:{{ $estLogo ? '70%' : '100%' }};object-fit:{{ $estLogo ? 'contain' : 'cover' }}">
+                                            </span>
+                                            <span class="fw-semibold">{{ $enseignant->nom_complet }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="fw-semibold">{{ $enseignant->user->email }}</td>
+                                    <td>{{ $enseignant->specialite ?? '—' }}</td>
+                                    <td>{{ $enseignant->telephone ?? '—' }}</td>
+                                    <td>
+                                        @if ($enseignant->est_visible_public)
+                                            <span class="badge bg-success">Visible</span>
+                                            @if (!$enseignant->photo_publique)
+                                                <span class="badge bg-secondary" title="Le logo remplace la photo">Sans
+                                                    photo</span>
+                                            @endif
+                                        @else
+                                            <span class="badge bg-secondary">Masqué</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ $enseignant->statut_badge }}">
+                                            {{ $enseignant->statut_libelle }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end gap-1">
+                                            <a href="{{ route('admin.enseignants.show', $enseignant) }}"
+                                                class="btn btn-sm btn-outline-secondary" title="Voir le détail">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{{ route('admin.enseignants.edit', $enseignant) }}"
+                                                class="btn btn-sm btn-outline-primary" title="Modifier">
+                                                <i class="fas fa-pen"></i>
+                                            </a>
 
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-danger"
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalSuppression{{ $enseignant->id }}"
                                                 title="Supprimer">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-5 text-muted">
-                                    Aucun enseignant trouvé.
-                                </td>
-                            </tr>
-                        @endforelse
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="text-center py-5 text-muted"> Aucun enseignant trouvé.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            @if($enseignants->hasPages())
+            @if ($enseignants->hasPages())
                 <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="text-muted small">
                         Affichage de <strong>{{ $enseignants->firstItem() }}</strong>
@@ -137,7 +170,7 @@
 
     </div>
 
-    @foreach($enseignants as $enseignant)
+    @foreach ($enseignants as $enseignant)
         <div class="modal fade" id="modalSuppression{{ $enseignant->id }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
@@ -158,7 +191,8 @@
                         </p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="button" class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal">Annuler</button>
                         <form method="POST" action="{{ route('admin.enseignants.destroy', $enseignant) }}">
                             @csrf
                             @method('DELETE')

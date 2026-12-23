@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class TypePiece extends Model
 {
@@ -36,5 +37,11 @@ class TypePiece extends Model
     public function scopeObligatoires($query)
     {
         return $query->where('obligatoire', true);
+    }
+
+    public function formations(): BelongsToMany
+    {
+        return $this->belongsToMany(Formation::class, 'formation_type_piece')
+            ->withPivot(['obligatoire', 'ordre']);
     }
 }

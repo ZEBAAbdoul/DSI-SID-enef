@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -6,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Formation extends Model
 {
@@ -126,15 +128,15 @@ class Formation extends Model
 
     // Accesseurs
     public function getTypeLibelleAttribute(): string
-{
-    $types = [
-        'academique'          => 'Académique',
-        'continue_programmee' => 'Continue Programmée',
-        'continue_a_la_carte' => 'Continue à la Carte',
-    ];
+    {
+        $types = [
+            'academique'          => 'Académique',
+            'continue_programmee' => 'Continue Programmée',
+            'continue_a_la_carte' => 'Continue à la Carte',
+        ];
 
-    return $types[$this->type] ?? ($this->type ?: '—');
-}
+        return $types[$this->type] ?? ($this->type ?: '—');
+    }
 
     public function getStatutLibelleAttribute(): string
     {
@@ -223,5 +225,14 @@ class Formation extends Model
         return $this->hasMany(SessionFormation::class);
     }
 
-    
+
+
+    public function typesPieces(): BelongsToMany
+    {
+        return $this->belongsToMany(TypePiece::class, 'formation_type_piece')
+            ->withPivot(['obligatoire', 'ordre'])
+            ->withTimestamps()
+            ->where('types_pieces.actif', true)
+            ->orderBy('formation_type_piece.ordre');
+    }
 }

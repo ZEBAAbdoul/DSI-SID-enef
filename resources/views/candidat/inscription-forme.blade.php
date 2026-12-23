@@ -5,11 +5,14 @@
     $complet = $placesDispo <= 0;
     $tauxOccupation = $placesTotales > 0 ? round((($placesTotales - $placesDispo) / $placesTotales) * 100) : 0;
     $badgeClass = $complet ? 'badge-danger' : 'badge-success';
+
+    // Pièces demandées pour cette formation (avec pivot : obligatoire, ordre)
+    $nbPieces = $typesPieces->count();
+    $nbObligatoires = $typesPieces->filter(fn($t) => $t->pivot->obligatoire)->count();
 @endphp
 
-{{-- NB : @section() ne fonctionne pas dans un composant <x-admin>.
-     Adapter selon l'API de ton composant : attribut `title` (ci-dessous)
-     ou <x-slot name="title">Inscription à une formation</x-slot> --}}
+
+
 <x-admin title="Inscription à une formation">
 
     {{-- ==========================================================
@@ -167,7 +170,7 @@
                 </div>
 
                 {{-- ==================================================
-                     PIECES JUSTIFICATIVES
+                     PIECES JUSTIFICATIVES (configurées par formation)
                 =================================================== --}}
                 <div class="card shadow-sm mb-4">
                     <div class="card-header">
@@ -178,16 +181,26 @@
                     </div>
 
                     <div class="card-body">
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle mr-2" aria-hidden="true"></i>
-                            Veuillez fournir les documents demandés.
-                            Les documents marqués <strong>Obligatoire</strong> doivent être fournis.
-                        </div>
+                        @if ($nbPieces > 0)
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle mr-2" aria-hidden="true"></i>
+                                Cette formation demande
+                                <strong>{{ $nbPieces }} pièce{{ $nbPieces > 1 ? 's' : '' }}</strong>
+                                @if ($nbObligatoires > 0)
+                                    dont <strong>{{ $nbObligatoires }}
+                                        obligatoire{{ $nbObligatoires > 1 ? 's' : '' }}</strong>.
+                                    Les documents marqués <strong>Obligatoire</strong> doivent être fournis.
+                                @else
+                                    , toutes facultatives.
+                                @endif
+                            </div>
+                        @endif
 
                         @forelse ($typesPieces as $type)
                             @php
                                 $champ = 'pieces.' . $type->code;
                                 $idPiece = 'piece-' . $type->code;
+                                $obligatoire = (bool) $type->pivot->obligatoire;
                             @endphp
 
                             <div class="form-group piece-upload mb-4" id="piece-wrapper-{{ $type->code }}">
@@ -199,7 +212,7 @@
                                         {{ $type->libelle }}
                                     </span>
 
-                                    @if ($type->obligatoire)
+                                    @if ($obligatoire)
                                         <span class="badge badge-danger">Obligatoire</span>
                                     @else
                                         <span class="badge badge-secondary">Facultatif</span>
@@ -207,13 +220,12 @@
                                 </div>
 
                                 <div class="custom-file">
-                                    <input type="file"
-                                        class="custom-file-input @error($champ) is-invalid @enderror"
+                                    <input type="file" class="custom-file-input @error($champ) is-invalid @enderror"
                                         id="{{ $idPiece }}" name="pieces[{{ $type->code }}]"
                                         accept=".pdf,.jpg,.jpeg,.png" data-max-size="5242880"
                                         aria-labelledby="piece-title-{{ $type->code }}"
                                         aria-describedby="{{ $idPiece }}-help"
-                                        @if ($type->obligatoire) required @endif>
+                                        @if ($obligatoire) required @endif>
 
                                     <label class="custom-file-label" for="{{ $idPiece }}">
                                         Choisir un fichier…
@@ -233,13 +245,16 @@
 
                                 <small class="text-danger d-block mt-1 piece-error" role="alert"
                                     @unless ($errors->has($champ)) style="display:none;" @endunless>
-                                    @error($champ){{ $message }}@enderror
+                                    @error($champ)
+                                        {{ $message }}
+                                    @enderror
                                 </small>
                             </div>
                         @empty
                             <div class="alert alert-warning mb-0">
                                 <i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i>
-                                Aucune pièce justificative n'est configurée pour cette formation.
+                                Aucune pièce justificative n'est demandée pour cette formation.
+                                Vous pouvez confirmer directement votre candidature.
                             </div>
                         @endforelse
                     </div>
@@ -463,7 +478,7 @@
                             resetChamp();
                             this.classList.add('is-invalid');
                             afficherErreur('Le fichier « ' + file.name +
-                                '» dépasse la taille maximale autorisée (5 Mo).');
+                                ' » dépasse la taille maximale autorisée (5 Mo).');
                             return;
                         }
 
@@ -514,8 +529,13 @@
 
                             const premierInvalide = form.querySelector(':invalid');
                             if (premierInvalide) {
-                                premierInvalide.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                premierInvalide.focus({ preventScroll: true });
+                                premierInvalide.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'center'
+                                });
+                                premierInvalide.focus({
+                                    preventScroll: true
+                                });
                             }
                             return;
                         }

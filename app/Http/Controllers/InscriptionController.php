@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -103,55 +104,51 @@ class InscriptionController extends Controller
 
 
     public function createforme(SessionFormation $session)
-    {
-        $session->load([
-            'formation.categorie'
-        ]);
+{
+    $session->load([
+        'formation.categorie',
+        'formation.typesPieces',
+    ]);
 
-        // Vérifier que la session est ouverte
-        if ($session->statut !== 'ouverte') {
-            return redirect()
-                ->route('admin.inscription.create')
-                ->withErrors([
-                    'inscription' => 'Cette session de formation n’est plus ouverte.'
-                ]);
-        }
-
-        // Vérifier les places
-        if ($session->places_disponibles <= 0) {
-            return redirect()
-                ->route('admin.inscription.create')
-                ->withErrors([
-                    'inscription' => 'Cette session est complète.'
-                ]);
-        }
-
-        // Vérifier si le candidat est déjà inscrit
-        $dejaInscrit = \App\Models\Inscription::where(
-            'candidat_id',
-            auth()->id()
-        )
-            ->where(
-                'session_formation_id',
-                $session->id
-            )
-            ->exists();
-
-        if ($dejaInscrit) {
-            return redirect()
-                ->route('admin.inscription.create')
-                ->withErrors([
-                    'inscription' => 'Vous êtes déjà inscrit à cette session.'
-                ]);
-        }
-
-        $typesPieces = TypePiece::actifs()->get();
-
-        return view(
-            'candidat.inscription-forme',
-            compact('session', 'typesPieces')
-        );
+    // Vérifier que la session est ouverte
+    if ($session->statut !== 'ouverte') {
+        return redirect()
+            ->route('admin.inscription.create')
+            ->withErrors([
+                'inscription' => 'Cette session de formation n’est plus ouverte.'
+            ]);
     }
+
+    // Vérifier les places
+    if ($session->places_disponibles <= 0) {
+        return redirect()
+            ->route('admin.inscription.create')
+            ->withErrors([
+                'inscription' => 'Cette session est complète.'
+            ]);
+    }
+
+    // Vérifier si le candidat est déjà inscrit
+    $dejaInscrit = Inscription::where('candidat_id', auth()->id())
+        ->where('session_formation_id', $session->id)
+        ->exists();
+
+    if ($dejaInscrit) {
+        return redirect()
+            ->route('admin.inscription.create')
+            ->withErrors([
+                'inscription' => 'Vous êtes déjà inscrit à cette session.'
+            ]);
+    }
+
+    // Pièces demandées pour CETTE formation (avec pivot : obligatoire, ordre)
+    $typesPieces = $session->formation->typesPieces;
+
+    return view(
+        'candidat.inscription-forme',
+        compact('session', 'typesPieces')
+    );
+}
 
 
     public function store(Request $request): RedirectResponse
@@ -250,7 +247,12 @@ class InscriptionController extends Controller
 
         PieceInscription::create([
             'inscription_id' => $inscription->id,
-            'type_piece' => $request->type_piece,
+            'type_piece' => [
+                'required',
+                Rule::in(
+                    $this->route('inscription')->formation->typesPieces->pluck('code')->all()
+                ),
+            ],
             'fichier_url' => $chemin,
             'format_fichier' => $fichier->getClientOriginalExtension(),
             'taille_fichier_ko' => round($fichier->getSize() / 1024),
@@ -290,8 +292,24 @@ class InscriptionController extends Controller
         abort_if($inscription->statut === 'valide', 403, 'Impossible de modifier un dossier déjà validé.');
 
         $request->validate([
-            'fichier' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'session_formation_id' => ['required', 'exists:sessions_formation,id'],
+            'commentaire'          => ['nullable', 'string', 'max:500'],
+            'confirmation'         => ['accepted'],
         ]);
+
+        $session = SessionFormation::with('formation.typesPieces')->findOrFail($request->session_formation_id);
+        $typesPieces = $session->formation->typesPieces;
+
+        $regles = [];
+        foreach ($typesPieces as $type) {
+            $regles["pieces.{$type->code}"] = [
+                $type->pivot->obligatoire ? 'required' : 'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+            ];
+        }
+        $request->validate($regles);
 
         // On sait qu'il y a resoumission si la pièce a déjà été vérifiée au moins une fois
         $etaitDejaVerifiee = $piece->verifie_le !== null;

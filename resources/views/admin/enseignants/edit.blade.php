@@ -4,7 +4,7 @@
 
         <div class="card shadow-sm border-0">
             <div class="card-body">
-                <form method="POST" action="{{ route('admin.enseignants.update', $enseignant) }}">
+                <form method="POST" action="{{ route('admin.enseignants.update', $enseignant) }}" enctype="multipart/form-data">
                     @method('PUT')
                     @include('admin.enseignants._form')
                 </form>
