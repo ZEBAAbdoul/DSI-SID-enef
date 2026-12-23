@@ -2030,7 +2030,7 @@
                     </button>
                     <ul class="dropdown">
                         <li><a href="{{ url('/') }}#dg">Mot du Directeur Général</a></li>
-                        <li><a href="{{ url('/') }}#actualites">Actualités</a></li>
+                        {{-- <li><a href="{{ url('/') }}#actualites">Actualités</a></li> --}}
                         <li><a href="{{ route('unites-pedagogiques') }}" class="{{ $navUnites ? 'active' : '' }}"
                                 @if ($navUnites) aria-current="page" @endif>Unités pédagogiques</a>
                         </li>
