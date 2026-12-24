@@ -68,7 +68,7 @@ Route::prefix('oauth/')->group(function () {
 });
 
 // Route pour la documentation
-Route::get('/manual', [ManualController::class, 'index'])->name('manual.index');
+Route::get('/manual', [ManualController::class, 'index'])->middleware('auth')->name('manual.index');
 
 
 Route::get('/formations/informations-complementaires', [InformationsComplementairesController::class, 'index'])

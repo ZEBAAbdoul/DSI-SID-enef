@@ -1,16 +1,8 @@
-{{-- @props(['messages'])
+{{-- Deux usages : :field="'name'" (sac d'erreurs par défaut) ou :messages="$errors->get('name')" --}}
+@props(['field' => null, 'messages' => null])
 
-@if ($messages)
-    <ul {{ $attributes->merge(['class' => 'text-sm text-red-600 space-y-1']) }}>
-        @foreach ((array) $messages as $message)
-            <li>{{ $message }}</li>
-        @endforeach
-    </ul>
-@endif --}}
+@php($messages = $field !== null ? $errors->get($field) : $messages)
 
-<!-- resources/views/components/input-error.blade.php -->
-@props(['field'])
-
-@error($field)
-    <span class="text-danger">{{ $message }}</span>
-@enderror
+@foreach ((array) $messages as $message)
+    <span {{ $attributes->merge(['class' => 'd-block text-danger']) }}>{{ $message }}</span>
+@endforeach

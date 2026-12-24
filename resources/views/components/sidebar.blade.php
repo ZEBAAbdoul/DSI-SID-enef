@@ -235,57 +235,6 @@
                             <p>Mes témoignages</p>
                         </a>
                     </li>
-
-                    <li class="nav-item {{ $filieresActive ? 'menu-open' : '' }}">
-
-                        <a href="#" class="nav-link {{ $filieresActive ? 'active' : '' }}">
-
-                            <i class="nav-icon fas fa-sitemap"></i>
-
-                            <p>
-                                Filières
-                                <i class="fas fa-angle-left right"></i>
-                            </p>
-
-                        </a>
-
-
-                        <ul class="nav nav-treeview">
-
-                            <li class="nav-item">
-
-                                <a href="{{ route('admin.filieres.create') }}"
-                                    class="nav-link {{ Route::is('admin.filieres.create') ? 'active' : '' }}">
-
-                                    <i class="fas fa-plus-circle nav-icon"></i>
-
-                                    <p>
-                                        Nouvelle filière
-                                    </p>
-
-                                </a>
-
-                            </li>
-
-
-                            <li class="nav-item">
-
-                                <a href="{{ route('admin.filieres.index') }}"
-                                    class="nav-link {{ Route::is('admin.filieres.index') || Route::is('admin.filieres.edit') ? 'active' : '' }}">
-
-                                    <i class="fas fa-list nav-icon"></i>
-
-                                    <p>
-                                        Liste des filières
-                                    </p>
-
-                                </a>
-
-                            </li>
-
-                        </ul>
-
-                    </li>
                 </ul>
             </li>
         @endif
@@ -868,6 +817,7 @@
                 <ul class="nav nav-treeview">
 
 
+                    @hasanyrole(\App\Models\User::ROLES_ADMINISTRATION)
                     {{-- Utilisateurs --}}
                     <li class="nav-item">
 
@@ -883,6 +833,7 @@
                         </a>
 
                     </li>
+                    @endhasanyrole
 
 
                     {{-- Paramètres du site --}}

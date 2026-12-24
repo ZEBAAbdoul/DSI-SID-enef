@@ -34,8 +34,15 @@ use App\Http\Controllers\UnitePedagogiqueController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\InformationConsultationController;
+use App\Models\User;
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(function () {
+// Contrôle d'accès : toute nouvelle route de gestion doit porter l'un de ces middlewares.
+$administration = 'role:' . implode('|', User::ROLES_ADMINISTRATION);
+$personnel = 'role:' . implode('|', User::ROLES_PERSONNEL);
+// Consultation du catalogue : personnel et candidats
+$personnelEtCandidats = $personnel . '|user';
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(function () use ($administration, $personnel, $personnelEtCandidats) {
 
     // ==================== DASHBOARD ====================
 
@@ -66,11 +73,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     // ==================== UTILISATEURS ====================
 
-    Route::resource('users', UserController::class)
-        ->names('user');
-
+    // Avant la ressource, sinon « stats » est pris pour un identifiant d'utilisateur
     Route::get('/users/stats', [UserController::class, 'stats'])
+        ->middleware($administration)
         ->name('user.stats');
+
+    Route::resource('users', UserController::class)
+        ->middleware($administration)
+        ->names('user');
 
     Route::patch('users/{user}/toggle-actif', [UserController::class, 'toggle'])
         ->middleware('role:super-admin')
@@ -83,7 +93,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     // ==================== RÔLES ET PERMISSIONS ====================
 
-    Route::middleware(['role:Gérant'])->group(function () {
+    Route::middleware($administration)->group(function () {
 
         Route::resource('role', RoleController::class);
 
@@ -93,7 +103,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     // ==================== ACTUALITÉS ====================
 
-    Route::prefix('actualites')->name('actualites.')->group(function () {
+    Route::prefix('actualites')->middleware($personnel)->name('actualites.')->group(function () {
 
         Route::get('/', [ActualiteController::class, 'adminIndex'])
             ->name('index');
@@ -123,7 +133,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     // ==================== BIBLIOTHÈQUE DOCUMENTAIRE ====================
 
-    Route::prefix('documents')->name('documents.')->group(function () {
+    Route::prefix('documents')->middleware($personnel)->name('documents.')->group(function () {
 
         Route::get('/', [DocumentController::class, 'index'])
             ->name('index');
@@ -176,7 +186,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     Route::get('parametres/public', [ParametresSiteController::class, 'getPublicSettings'])
         ->name('parametres.public');
 
-    Route::prefix('parametres')->name('parametres.')->group(function () {
+    Route::prefix('parametres')->middleware($personnel)->name('parametres.')->group(function () {
 
         Route::get('/', [ParametresSiteController::class, 'index'])
             ->name('index');
@@ -244,17 +254,25 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     // ==================== FORMATIONS ====================
 
     Route::resource('formations', FormationController::class)
+        ->except(['index', 'show'])
+        ->middleware($personnel)
+        ->names('formations');
+
+    Route::resource('formations', FormationController::class)
+        ->only(['index', 'show'])
+        ->middleware($personnelEtCandidats)
         ->names('formations');
 
     Route::patch(
         'formations/{formation}/statut',
         [FormationController::class, 'changerStatut']
-    )->name('formations.statut');
+    )->middleware($personnel)->name('formations.statut');
 
 
     // ==================== INFORMATIONS FORMATIONS ====================
 
     Route::prefix('formation-informations')
+        ->middleware($personnel)
         ->name('formation-informations.')
         ->group(function () {
 
@@ -289,12 +307,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     // ==================== UNITÉS PÉDAGOGIQUES ====================
 
     Route::resource('unites-pedagogiques', UnitePedagogiqueController::class)
-        ->parameters(['unites-pedagogiques' => 'unite_pedagogique']);
+        ->parameters(['unites-pedagogiques' => 'unite_pedagogique'])
+        ->middleware($personnel);
 
     Route::patch(
         'unites-pedagogiques/{unite_pedagogique}/toggle-publication',
         [UnitePedagogiqueController::class, 'togglePublication']
-    )->name('unites-pedagogiques.toggle-publication');
+    )->middleware($personnel)->name('unites-pedagogiques.toggle-publication');
 
     /*
 |--------------------------------------------------------------------------
@@ -320,13 +339,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     Route::resource('enseignants', EnseignantController::class)
         ->except(['show'])
+        ->middleware($personnel)
         ->names('enseignants');
 
 
     Route::get('enseignants/{enseignant}', [EnseignantController::class, 'show'])
+        ->middleware($personnel)
         ->name('enseignants.show');
 
     Route::get('enseignants/{enseignant}/autorisation', [EnseignantController::class, 'autorisation'])
+        ->middleware($personnel)
         ->name('enseignants.autorisation');
 
 
@@ -334,6 +356,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     Route::resource('filieres', FiliereController::class)
         ->except(['show'])
+        ->middleware($personnel)
         ->names('filieres');
 
 
@@ -366,7 +389,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     // ==================== NOTES (ADMINISTRATION) ====================
 
-    Route::prefix('notes')->name('notes.')->group(function () {
+    Route::prefix('notes')->middleware($personnel)->name('notes.')->group(function () {
 
         Route::get('/', [NoteAdminController::class, 'index'])
             ->name('index');
@@ -379,7 +402,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     // ==================== SESSIONS DE FORMATION ====================
 
     Route::resource('sessions-formation', SessionFormationController::class)
-        ->except(['show'])
+        ->except(['index', 'show'])
+        ->middleware($personnel)
+        ->names('sessions-formation');
+
+    Route::resource('sessions-formation', SessionFormationController::class)
+        ->only(['index'])
+        ->middleware($personnelEtCandidats)
         ->names('sessions-formation');
 
 
@@ -387,6 +416,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     Route::resource('categories-formation', CategorieFormationController::class)
         ->except(['show'])
+        ->middleware($personnel)
         ->names('categories-formation');
 
 
@@ -394,6 +424,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     Route::resource('types-pieces', TypePieceController::class)
         ->except(['show'])
+        ->middleware($personnel)
         ->names('types-pieces');
 
 
@@ -401,18 +432,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
 
     Route::resource('matieres', MatiereController::class)
         ->except(['show'])
+        ->middleware($personnel)
         ->names('matieres');
 
 
     // ==================== PARTENAIRES ====================
 
     Route::resource('partenaires', PartenaireController::class)
+        ->middleware($personnel)
         ->names('partenaires');
 
 
     // ==================== CANDIDATURES BACK-OFFICE ====================
 
-    Route::prefix('inscriptions')->name('inscriptions.')->group(function () {
+    Route::prefix('inscriptions')->middleware($personnel)->name('inscriptions.')->group(function () {
 
         Route::get('/', [InscriptionAdminController::class, 'index'])
             ->name('index');
@@ -449,7 +482,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
         CategorieDocumentController::class
     )->parameters([
         'categories-documents' => 'categorie',
-    ]);
+    ])->middleware($personnel);
 
 
     // ==================== TÉMOIGNAGES ====================
@@ -462,7 +495,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     });
 
     // Administration : modération (publier / dépublier / supprimer)
-    Route::middleware('backoffice')->group(function () {
+    Route::middleware($personnel)->group(function () {
         Route::resource('temoignages', TemoignageController::class)->only(['index', 'destroy']);
         Route::patch('temoignages/{temoignage}/toggle', [TemoignageController::class, 'toggle'])
             ->name('temoignages.toggle');
@@ -485,32 +518,32 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     // ==================== PHOTOS ====================
 
     Route::resource('photos', PhotoAdminController::class)
+        ->middleware($personnel)
         ->names('photos');
-
-    Route::resource('partenaires', PartenaireController::class)
-        ->names('partenaires');
 
 
     // ==================== VIDÉOS ====================
 
-    Route::resource('videos', VideoAdminController::class);
+    Route::resource('videos', VideoAdminController::class)->middleware($personnel);
 
     Route::resource(
         'recherches-innovations',
         RechercheInnovationController::class
-    );
+    )->middleware($personnel);
 
     // Publier / dépublier une recherche ou une innovation
     Route::patch('recherches-innovations/{recherches_innovation}/publier', [RechercheInnovationController::class, 'publier'])
+        ->middleware($personnel)
         ->name('recherches-innovations.publier');
 
     Route::patch('recherches-innovations/{recherches_innovation}/depublier', [RechercheInnovationController::class, 'depublier'])
+        ->middleware($personnel)
         ->name('recherches-innovations.depublier');
 
 
     // ==================== STATISTIQUES ====================
 
-    Route::prefix('statistiques')->name('statistiques.')->group(function () {
+    Route::prefix('statistiques')->middleware($personnel)->name('statistiques.')->group(function () {
 
         Route::get('/visiteurs', [StatistiqueVisiteController::class, 'index'])
             ->name('visiteurs');
@@ -526,8 +559,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     Route::get('informations/{information}/fichier', [InformationConsultationController::class, 'telecharger'])
         ->name('informations.fichier');
 
-    // Gestion : réservée aux gestionnaires (adapte le middleware à ton système de rôles)
+    // Gestion : réservée au personnel
     Route::resource('informations', InformationController::class)
+        ->middleware($personnel)
         ->except('show')
         ->parameters(['informations' => 'information']);
 });
