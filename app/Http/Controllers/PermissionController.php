@@ -9,8 +9,8 @@ class PermissionController extends Controller
 {
     public function index()
     {
-        $data = Permission::orderBy('id','DESC')->get();
-        return view('admin.permission.index',compact('data'));
+        $permissions = Permission::orderBy('id','DESC')->paginate(15);
+        return view('admin.permission.index', compact('permissions'));
     }
 
     public function create()

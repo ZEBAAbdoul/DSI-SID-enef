@@ -30,7 +30,7 @@
                             </td>
                             <td>
                                 <form action="{{ route('admin.permission.destroy', encrypt($permission->id)) }}"
-                                    method="POST" onclick="confirm('Are you sure')">
+                                    method="POST" onsubmit="return confirm('Are you sure')">
                                     @method('DELETE')
                                     @csrf
                                     <button type="submit" class="btn btn-danger">

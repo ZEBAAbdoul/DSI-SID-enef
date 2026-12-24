@@ -9,8 +9,8 @@ class RoleController extends Controller
 {
     public function index()
     {
-        $data = Role::orderBy('id','DESC')->get();
-        return view('admin.role.index', compact('data'));
+        $roles = Role::orderBy('id','DESC')->paginate(15);
+        return view('admin.role.index', compact('roles'));
     }
 
     public function create()

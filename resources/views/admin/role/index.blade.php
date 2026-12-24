@@ -28,7 +28,7 @@
                                 </a>
                             </td>
                             <td>
-                                <form action="{{ route('admin.role.destroy',encrypt($role->id)) }}" method="POST" onclick="confirm('Are you sure')">
+                                <form action="{{ route('admin.role.destroy',encrypt($role->id)) }}" method="POST" onsubmit="return confirm('Are you sure')">
                                     @method('DELETE')
                                     @csrf
                                     <button type="submit" class="btn btn-danger">
