@@ -19,10 +19,11 @@ class EnseignantSeeder extends Seeder
         // 1. Comptes ayant déjà le rôle enseignant
         $users = User::role('enseignant')->inRandomOrder()->limit($nombre)->get();
 
-        // 2. Compléter avec d'autres comptes (le rôle enseignant leur est attribué)
+        // 2. Compléter avec des comptes sans rôle (le rôle enseignant leur est attribué).
+        //    Jamais le personnel ni les candidats : leur menu deviendrait celui d'un enseignant.
         if ($users->count() < $nombre) {
             $complement = User::whereNotIn('id', $users->pluck('id'))
-                ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['admin', 'dg', 'sg']))
+                ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', [...User::ROLES_PERSONNEL, 'user']))
                 ->inRandomOrder()
                 ->limit($nombre - $users->count())
                 ->get();

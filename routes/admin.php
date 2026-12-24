@@ -482,7 +482,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
         CategorieDocumentController::class
     )->parameters([
         'categories-documents' => 'categorie',
-    ])->middleware($personnel);
+    ])->except(['show'])->middleware($personnel);
 
 
     // ==================== TÉMOIGNAGES ====================
