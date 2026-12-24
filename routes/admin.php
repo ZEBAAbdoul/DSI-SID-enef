@@ -10,9 +10,14 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ParametresSiteController;
 use App\Http\Controllers\SessionFormationController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(function () {
+// Contrôle d'accès : toute nouvelle route de gestion doit porter l'un de ces middlewares.
+$administration = 'role:' . implode('|', User::ROLES_ADMINISTRATION);
+$personnel = 'role:' . implode('|', User::ROLES_PERSONNEL);
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(function () use ($administration, $personnel) {
 
     Route::get('/dashboard', [ProfileController::class, 'dashboard'])->name('dashboard');
     Route::get('/dashboard/chart-data', [ProfileController::class, 'getChartData'])->name('dashboard.chart-data');
@@ -21,17 +26,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Un seul jeu de routes utilisateurs (pluriel, convention REST standard)
-    Route::resource('users', UserController::class)->names('user');
-    Route::get('/users/stats', [UserController::class, 'stats'])->name('user.stats');
+    // Comptes, rôles et permissions : administrateurs uniquement
+    Route::middleware($administration)->group(function () {
+        // Un seul jeu de routes utilisateurs (pluriel, convention REST standard)
+        Route::resource('users', UserController::class)->names('user');
+        Route::get('/users/stats', [UserController::class, 'stats'])->name('user.stats');
 
-    Route::middleware(['role:Gérant'])->group(function () {
         Route::resource('role', RoleController::class);
         Route::resource('permission', PermissionController::class);
     });
 
     // ==================== BIBLIOTHÈQUE DOCUMENTAIRE (back-office) ====================
-    Route::prefix('documents')->name('documents.')->group(function () {
+    Route::prefix('documents')->middleware($personnel)->name('documents.')->group(function () {
         Route::get('/', [DocumentController::class, 'index'])->name('index');
         Route::post('/', [DocumentController::class, 'store'])->name('store');
         Route::get('/{document}', [DocumentController::class, 'show'])->name('show');
@@ -39,7 +45,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
         Route::delete('/{document}', [DocumentController::class, 'destroy'])->name('destroy');
     });
 
-    Route::prefix('categories-documents')->name('categories-documents.')->group(function () {
+    Route::prefix('categories-documents')->middleware($personnel)->name('categories-documents.')->group(function () {
         Route::get('/', [CategorieDocumentController::class, 'index'])->name('index');
         Route::post('/', [CategorieDocumentController::class, 'store'])->name('store');
         Route::get('/{categorie}', [CategorieDocumentController::class, 'show'])->name('show');
@@ -51,7 +57,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     Route::get('parametres/public', [ParametresSiteController::class, 'getPublicSettings'])
         ->name('parametres.public');
 
-    Route::prefix('parametres')->name('parametres.')->group(function () {
+    Route::prefix('parametres')->middleware($personnel)->name('parametres.')->group(function () {
         Route::get('/', [ParametresSiteController::class, 'index'])->name('index');
         Route::get('/{parametre}', [ParametresSiteController::class, 'show'])->name('show');
         Route::post('/', [ParametresSiteController::class, 'store'])->name('store');
@@ -109,12 +115,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
     // ==================== SESSIONS DE FORMATION (back-office) ====================
     Route::resource('sessions-formation', SessionFormationController::class)
         ->except(['show'])
-        ->names('sessions-formation');
+        ->names('sessions-formation')
+        ->middleware($personnel);
 
 
 
     // ==================== CANDIDATURES (back-office) ====================
-    Route::prefix('inscriptions')->name('inscriptions.')->group(function () {
+    Route::prefix('inscriptions')->middleware($personnel)->name('inscriptions.')->group(function () {
         Route::get('/', [InscriptionAdminController::class, 'index'])->name('index');
         Route::get('/{inscription}', [InscriptionAdminController::class, 'show'])->name('show');
         Route::post('/{inscription}/valider', [InscriptionAdminController::class, 'valider'])->name('valider');

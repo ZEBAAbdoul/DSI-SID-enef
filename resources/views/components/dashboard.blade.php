@@ -9,8 +9,10 @@
                     <p>Candidatures reçues</p>
                 </div>
                 <div class="icon"><i class="fa fa-user-graduate"></i></div>
+                @hasanyrole(\App\Models\User::ROLES_ADMINISTRATION)
                 <a href="{{ route('admin.user.index') }}" class="small-box-footer">Voir <i
                         class="fas fa-arrow-circle-right"></i></a>
+                @endhasanyrole
             </div>
         </div>
 

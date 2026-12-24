@@ -14,6 +14,12 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasRoles;
 
+    /** Rôles autorisés à gérer les comptes, les rôles et les permissions. */
+    public const ROLES_ADMINISTRATION = ['super-admin', 'admin'];
+
+    /** Rôles du personnel, autorisés à utiliser les pages de gestion. */
+    public const ROLES_PERSONNEL = ['super-admin', 'admin', 'dg', 'sg', 'se', 'sc'];
+
     /**
      * UUID comme clé primaire
      */

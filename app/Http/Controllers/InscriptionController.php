@@ -7,6 +7,7 @@ use App\Models\Inscription;
 use App\Models\PieceInscription;
 use App\Models\SessionFormation;
 use App\Models\TypePiece;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -251,7 +252,7 @@ class InscriptionController extends Controller
         $inscription = $piece->inscription;
 
         $estProprietaire = $inscription->candidat_id === auth()->id();
-        $estPersonnel = auth()->user()?->hasRole(['super-admin', 'admin', 'dg', 'sg', 'se', 'sc']);
+        $estPersonnel = auth()->user()?->hasRole(User::ROLES_PERSONNEL);
         abort_unless($estProprietaire || $estPersonnel, 403);
 
         abort_unless(Storage::disk('local')->exists($piece->fichier_url), 404);

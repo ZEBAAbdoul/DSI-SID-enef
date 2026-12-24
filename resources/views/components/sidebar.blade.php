@@ -9,6 +9,7 @@
             </a>
         </li>
 
+        @hasanyrole(\App\Models\User::ROLES_PERSONNEL)
         <!-- Actualités -->
         <li class="nav-item">
             <a href="#" class="nav-link">
@@ -61,6 +62,8 @@
             </ul>
         </li>
 
+        @endhasanyrole
+
         <!-- Formations -->
         <li class="nav-item">
             <a href="#" class="nav-link {{ Route::is('admin.sessions-formation.*') ? 'active' : '' }}">
@@ -72,6 +75,7 @@
             </a>
 
             <ul class="nav nav-treeview">
+                @hasanyrole(\App\Models\User::ROLES_PERSONNEL)
                 <li class="nav-item">
                     <a href="" class="nav-link">
                         <i class="fas fa-tags nav-icon"></i>
@@ -91,6 +95,7 @@
                         <p>Liste des formations</p>
                     </a>
                 </li>
+                @endhasanyrole
 
                 <li class="nav-item">
                     <a href="{{ route('admin.inscription.create')}}" class="nav-link">
@@ -127,6 +132,7 @@
             </ul>
         </li>
 
+        @hasanyrole(\App\Models\User::ROLES_PERSONNEL)
         <!-- Candidatures -->
         <li class="nav-item">
             <a href="#" class="nav-link {{ Route::is('admin.inscriptions.*') ? 'active' : '' }}">
@@ -230,6 +236,7 @@
             </a>
 
             <ul class="nav nav-treeview">
+                @hasanyrole(\App\Models\User::ROLES_ADMINISTRATION)
                 <li class="nav-item">
                     <a href="{{ route('admin.user.index') }}"
                         class="nav-link {{ Route::is('admin.user.*') ? 'active' : '' }}">
@@ -237,6 +244,7 @@
                         <p>Utilisateurs</p>
                     </a>
                 </li>
+                @endhasanyrole
                 <li class="nav-item">
                     <a href="{{ route('admin.parametres.index') }}"
                         class="nav-link {{ Route::is('admin.parametres.*') ? 'active' : '' }}">
@@ -246,6 +254,7 @@
                 </li>
             </ul>
         </li>
+        @endhasanyrole
 
         <li class="nav-item">
             <a href="{{ route('manual.index') }}" class="nav-link {{ Route::is('manual.index') ? 'active' : '' }}">
