@@ -13,7 +13,7 @@ class PartenaireSeeder extends Seeder
             [
                 'nom' => 'PONASI',
                 'type' => 'financier',
-                'logo_url' => 'partenaires/ponasi.WEBP',
+                'logo_url' => 'partenaires/ponasi.webp',
                 'site_web' => null,
                 'description' => 'Programme national d\'appui au secteur de l\'irrigation, partenaire financier de plusieurs formations et missions d\'appui-conseil.',
                 'ordre_affichage' => 1,
